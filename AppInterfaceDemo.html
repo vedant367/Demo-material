@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartGrow Aeroponic Tower System Simulator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* BASE & THEME (base.css) */
+        @media (max-width: 1280px) {
+            #simulatorContainer {
+                width: 100%;
+                grid-template-columns: 40% 30% 30%;
+            }
+        }
+        @media (max-width: 1024px) {
+            #simulatorContainer {
+                grid-template-columns: 50% 50%;
+                grid-template-areas:
+                    "tower circuit"
+                    "app app";
+            }
+            #towerSection { grid-area: tower; }
+            #circuitSection { grid-area: circuit; }
+            #appSection { grid-area: app; margin-top: 20px; }
+            #bottlesContainer { margin-top: 30px; }
+        }
+        @media (max-width: 768px) {
+            #simulatorContainer {
+                grid-template-columns: 100%;
+                grid-template-areas:
+                    "tower"
+                    "circuit" 
+                    "app";
+            }
+            #tower-layout {
+                flex-direction: column;
+                align-items: center;
+            }
+            #tower {
+                width: 80px;
+                height: 400px;
+            }
+            .plant-pocket { width: 60px; }
+            .grow-light {
+                width: 100%;
+                height: 25px;
+                margin: 10px 0;
+            }
+            .light-glow {
+                width: 100%;
+                height: 100%;
+            }
+            #waterTank {
+                height: 100px;
+            }
+        }
+:root {
+            /* Theme Colors */
+            --color-white: #ffffff;
+            --color-text: #222;
+            --color-shadow-light: rgba(0, 0, 0, 0.08);
+            --color-shadow-medium: rgba(0, 0, 0, 0.25); /* Enhanced Shadow */
+            
+            /* Accent Colors */
+            --color-green: #10b981; /* Nutrient B / ON status */
+            --color-blue: #3b82f6;  /* Main Pump / Water */
+            --color-red: #ef4444;   /* Nutrient A */
+            --color-purple: #8b5cf6; /* Nutrient C */
+            --color-yellow: #fffb9e; /* Grow Lights - Softer, brighter yellow-white */
+            --color-gray-off: #cbd5e1; /* OFF status / Inactive LED */
+
+            /* Dimensions & Radius */
+            --radius-default: 12px;
+            --transition-duration: 0.5s; /* SMOOTHER TRANSITION */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-white);
+            color: var(--color-text);
+            margin: 0;
+            padding: 40px 0; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        *, *::before, *::after {
+            box-sizing: border-box;
+            transition: all var(--transition-duration) ease-in-out; 
+        }
+        
+        button {
+            cursor: pointer;
+            border: none;
+            padding: 8px 16px;
+            border-radius: var(--radius-default);
+            font-weight: 600;
+            box-shadow: 0 3px 6px var(--color-shadow-light);
+            transition: background-color var(--transition-duration), box-shadow 0.1s, transform 0.1s;
+        }
+
+        button:hover {
+            opacity: 0.95;
+            box-shadow: 0 5px 12px var(--color-shadow-medium);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 4px var(--color-shadow-medium);
+        }
+
+        button:focus-visible {
+            outline: 3px solid var(--color-blue);
+            outline-offset: 2px;
+        }
+
+        /* LAYOUT (layout.css) */
+        #simulatorContainer {
+            display: grid;
+            grid-template-columns: 35% 30% 35%;
+            width: 1280px;
+            gap: 32px;
+            padding: 24px;
+            position: relative; /* Anchor for absolute pipes */
+        }
+
+        .section-container {
+            align-self: flex-start;
+            position: relative;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            text-align: center;
+            color: var(--color-blue);
+        }
+        
+        /* TOWER VISUALS (tower.css) */
+        #towerSection {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        #tower-layout {
+            display: flex;
+            align-items: flex-end; 
+            width: 100%; 
+            max-width: 420px;
+            justify-content: center;
+        }
+        
+        #tower {
+            width: 120px;
+            height: 500px;
+            background-color: #f1f5f9;
+            border-radius: 60px / 10px;
+            position: relative;
+            z-index: 10;
+            margin: 0 10px;
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .lights-active #tower {
+            box-shadow: inset 0 0 15px rgba(0, 0, 0, 0.1), 
+                        0 0 25px var(--color-yellow),
+                        0 0 50px rgba(255, 255, 255, 0.5);
+        }
+
+        .plant-pocket {
+            width: 100px;
+            height: 40px;
+            background-color: var(--color-white);
+            border-radius: 5px;
+            position: absolute;
+            left: 10px;
+            border: 2px solid #a8a8a8;
+        }
+        /* Positioning the 5 plant pockets */
+        .plant-pocket:nth-child(1) { top: 50px; }
+        .plant-pocket:nth-child(2) { top: 150px; }
+        .plant-pocket:nth-child(3) { top: 250px; }
+        .plant-pocket:nth-child(4) { top: 350px; }
+        .plant-pocket:nth-child(5) { top: 450px; }
+        .plant-pocket::after {
+            content: '🌱';
+            position: absolute;
+            right: 5px;
+            top: 5px;
+            font-size: 1.2rem;
+        }
+        
+        #mainPipe {
+            position: absolute;
+            width: 10px;
+            height: 480px;
+            background-color: rgba(168, 168, 168, 0.8);
+            left: 55px;
+            bottom: 0;
+            border-radius: 5px;
+            overflow: hidden;
+            z-index: 11;
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.2);
+        }
+        #mainPipeFlow {
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            position: absolute;
+        }
+        
+        .grow-light {
+            width: 25px;
+            height: 500px;
+            background-color: #333;
+            border-radius: 4px;
+            position: relative;
+            opacity: 0.8;
+            z-index: 5;
+            box-shadow: 0 0 5px var(--color-shadow-medium);
+        }
+        
+        .light-glow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 4px;
+            background-color: var(--color-yellow);
+            opacity: 0;
+            box-shadow: 0 0 40px var(--color-yellow);
+            z-index: 6;
+        }
+
+        .lights-active .light-glow {
+            opacity: 0.8;
+            box-shadow: 0 0 60px var(--color-yellow);
+        }
+
+        #waterTank {
+            width: 100%; 
+            max-width: 420px;
+            height: 140px;
+            background-color: #4a5568;
+            border-radius: 0 0 var(--radius-default) var(--radius-default);
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding: 8px;
+            margin-top: -10px;
+            z-index: 15;
+            box-shadow: 0 10px 20px var(--color-shadow-medium);
+        }
+        
+        .lights-active #waterTank {
+            box-shadow: 0 10px 20px var(--color-shadow-medium), 
+                        0 0 25px rgba(255, 255, 255, 0.3);
+        }
+
+        #waterTankLabel {
+            position: absolute;
+            top: 8px;
+            color: var(--color-white);
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        #waterLevel {
+            width: 90%;
+            height: 90%;
+            background: 
+                linear-gradient(to top, 
+                    var(--color-blue) 0%, 
+                    rgba(99, 179, 237, 0.8) 50%,
+                    rgba(255, 255, 255, 0.3) 100%
+                );
+            border-radius: 0 0 6px 6px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+#mainPump {
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 40px;
+            background-color: #333;
+            border-radius: 50%;
+            border: 3px solid var(--color-gray-off);
+            z-index: 20;
+        }
+        
+        .pump-active #mainPump {
+            border-color: var(--color-blue);
+            box-shadow: inset 0 0 10px var(--color-blue), 0 0 10px var(--color-blue);
+        }
+        
+        .pump-active #waterLevel::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 15px;
+            background: 
+                linear-gradient(90deg, 
+                    transparent, 
+                    rgba(255, 255, 255, 0.6), 
+                    transparent);
+            animation: subtleRipple 1.5s infinite ease-in-out;
+            filter: blur(3px);
+        }
+/* Nutrient pipe entry glow in water tank */
+        .entry-glow {
+            position: absolute;
+            width: 15px; 
+            height: 15px;
+            border-radius: 50%;
+            opacity: 0;
+            bottom: 15px; 
+            z-index: 25;
+            box-shadow: 0 0 15px; 
+        }
+        
+        /* CIRCUIT CONTROLLER (circuit.css) */
+        #circuitSection {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            min-height: 100%; 
+        }
+
+        #circuitBox {
+            width: 100%;
+            max-width: 350px;
+            background-color: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            border-radius: var(--radius-default);
+            padding: 20px;
+            box-shadow: 0 4px 10px var(--color-shadow-medium);
+            position: relative;
+            z-index: 10;
+        }
+
+        .ac-socket-group {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+
+        .ac-socket {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #64748b;
+        }
+
+        .socket-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background-color: var(--color-gray-off);
+            margin: 4px auto;
+            border: 2px solid #a8a8a8;
+        }
+        
+        .ac1-active #ac1-indicator {
+            background-color: var(--color-green);
+            box-shadow: 0 0 12px var(--color-green);
+        }
+        .ac2-active #ac2-indicator {
+            background-color: var(--color-green);
+            box-shadow: 0 0 12px var(--color-green);
+        }
+
+        .pump-block {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px dashed #cbd5e1;
+            position: relative;
+        }
+        .pump-block:last-child { border-bottom: none; }
+
+        .pump-visual {
+            background-color: #a8a8a8;
+            width: 80px;
+            height: 40px;
+            border-radius: 5px;
+            position: relative;
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
+            /* Add connection point visual at the bottom */
+            border-bottom: 5px solid #666; 
+            margin-bottom: -5px; /* Pull into block */
+        }
+        .pump-label { font-weight: 700; width: 30px; text-align: center; }
+
+        .pump-led {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--color-gray-off);
+            margin-left: 10px;
+        }
+
+        #ledA.active { background-color: var(--color-red); box-shadow: 0 0 10px var(--color-red); }
+        #ledB.active { background-color: var(--color-green); box-shadow: 0 0 10px var(--color-green); }
+        #ledC.active { background-color: var(--color-purple); box-shadow: 0 0 10px var(--color-purple); }
+
+        .board-controls {
+            display: flex;
+            gap: 5px;
+        }
+
+        .board-btn-on { background-color: #d1fae5; color: var(--color-green); padding: 5px 10px; }
+        .board-btn-off { background-color: #fee2e2; color: var(--color-red); padding: 5px 10px; }
+
+        .board-btn-on[aria-pressed="true"] { background-color: var(--color-green); color: var(--color-white); }
+        .board-btn-off[aria-pressed="true"] { background-color: var(--color-red); color: var(--color-white); }
+        
+        /* Pipes and Bottles */
+        #bottlesContainer {
+            display: flex;
+            gap: 20px;
+            margin-top: 110px; 
+            justify-content: center;
+        }
+
+        .nutrient-bottle {
+            width: 100px; 
+            height: 160px; 
+            background-color: #fff;
+            border: 2px solid #ccc;
+            border-radius: 5px 5px 25px 25px;
+            position: relative;
+            box-shadow: 0 4px 8px var(--color-shadow-light);
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+            padding-top: 20px;
+        }
+
+        .bottle-liquid {
+            width: 100%;
+            background-color: currentColor;
+            transition: height 0.5s ease-out; /* Slower transition for liquid changes */
+        }
+        
+        /* Connection point on the bottle - NOW ON THE LEFT SIDE, FACING THE TANK */
+        .bottle-connection {
+            position: absolute;
+            top: 25px; 
+            left: 0; 
+            transform: translateX(-50%);
+            width: 10px;
+            height: 10px;
+            background-color: #a8a8a8;
+            border-radius: 50%;
+            border: 2px solid #333;
+            z-index: 40;
+        }
+        /* Top connection point (for the vertical pipe) */
+        .bottle-top-connection {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 15px;
+            height: 15px;
+            background-color: #333;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            z-index: 45;
+        }
+
+
+        #liquidA { color: var(--color-red); }
+        #liquidB { color: var(--color-green); }
+        #liquidC { color: var(--color-purple); }
+
+        .nutrient-pipe {
+            position: absolute;
+            background-color: transparent;
+            border-radius: 2px;
+            z-index: 35;
+            box-shadow: 0 1px 3px var(--color-shadow-medium);
+            transition: background-image 0s; /* Prevent flow image from transitioning */
+        }
+        
+       
+        .flow-active-A { 
+            background-image: repeating-linear-gradient(-90deg, var(--color-red) 0, var(--color-red) 10px, transparent 10px, transparent 20px);
+            background-size: 20px 5px;
+            animation: pipeFlowLeft 0.5s linear infinite; 
+        }
+        .flow-active-B { 
+            background-image: repeating-linear-gradient(-90deg, var(--color-green) 0, var(--color-green) 10px, transparent 10px, transparent 20px);
+            background-size: 20px 5px;
+            animation: pipeFlowLeft 0.5s linear infinite; 
+        }
+        .flow-active-C { 
+            background-image: repeating-linear-gradient(-90deg, var(--color-purple) 0, var(--color-purple) 10px, transparent 10px, transparent 20px);
+            background-size: 20px 5px;
+            animation: pipeFlowLeft 0.5s linear infinite; 
+        }
+        
+        /* Flow direction for the vertical pipes (Pump down to horizontal pipe) */
+        .nutrient-pipe.vertical.flow-active-A {
+            background-image: repeating-linear-gradient(-45deg, var(--color-red) 0, var(--color-red) 5px, transparent 5px, transparent 10px);
+            background-size: 10px 10px;
+            animation: pipeFlowDown 0.3s linear infinite; 
+        }
+        .nutrient-pipe.vertical.flow-active-B {
+            background-image: repeating-linear-gradient(-45deg, var(--color-green) 0, var(--color-green) 5px, transparent 5px, transparent 10px);
+            background-size: 10px 10px;
+            animation: pipeFlowDown 0.3s linear infinite; 
+        }
+        .nutrient-pipe.vertical.flow-active-C {
+            background-image: repeating-linear-gradient(-45deg, var(--color-purple) 0, var(--color-purple) 5px, transparent 5px, transparent 10px);
+            background-size: 10px 10px;
+            animation: pipeFlowDown 0.3s linear infinite; 
+        }
+
+        /* APP UI STYLES */
+        #appPanel {
+            background-color: #f8fafc;
+            border-radius: var(--radius-default);
+            padding: 24px;
+            box-shadow: 0 8px 16px var(--color-shadow-medium);
+            display: grid;
+            gap: 20px;
+        }
+        #appHeader {
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+        #appHeader h1 { font-size: 2rem; margin: 0; color: var(--color-blue); }
+        #appHeader p { font-size: 0.9rem; margin: 0; color: #64748b; }
+        .control-group {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .control-group:last-of-type { border-bottom: none; }
+        .control-label {
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .control-label small { font-weight: 400; color: #64748b; font-size: 0.8rem; }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            background-color: var(--color-gray-off);
+            color: #4b5563;
+        }
+        .status-badge.status-on {
+            background-color: var(--color-green);
+            color: var(--color-white);
+        }
+        .app-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .app-btn-on { background-color: var(--color-green); color: var(--color-white); }
+        .app-btn-off { background-color: var(--color-red); color: var(--color-white); }
+
+        /* --- ANIMATIONS --- */
+        
+        @keyframes flowUp {
+            from { background-position-y: 100%; }
+            to { background-position-y: 0%; }
+        }
+
+        .upward-flow-on {
+            opacity: 1 !important;
+            background-image: linear-gradient(
+                to bottom,
+                rgba(30, 64, 175, 0.9) 0%,
+                rgba(59, 130, 246, 0.5) 15%,
+                transparent 50%,
+                rgba(59, 130, 246, 0.5) 85%,
+                rgba(30, 64, 175, 0.9) 100%
+            );
+            background-size: 100% 1000px;
+            animation: flowUp 0.5s linear infinite;
+            box-shadow: 
+                0 0 15px rgba(59, 130, 246, 0.7),
+                inset 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        
+        @keyframes subtleRipple {
+            0% { transform: translateY(0) scaleX(1.0); opacity: 0.8; background-position-x: 0%;}
+            25% { transform: translateY(-3px) scaleX(1.05); opacity: 0.9; background-position-x: 25%; }
+            50% { transform: translateY(-5px) scaleX(1.1); opacity: 0.7; background-position-x: 50%; }
+            75% { transform: translateY(-3px) scaleX(1.05); opacity: 0.9; background-position-x: 75%; }
+            100% { transform: translateY(0) scaleX(1.0); opacity: 0.8; background-position-x: 100%; }
+        }
+        
+        @keyframes mixingPulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.2; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .entry-glow.is-dosing {
+            animation: mixingPulse 1s ease-out infinite; 
+        }
+
+        /* Nutrient Pipe Flow (Horizontal colored gradient stripes) */
+        @keyframes pipeFlowLeft {
+            0% { background-position-x: 100%; }
+            100% { background-position-x: 0; }
+        }
+
+        /* Nutrient Pipe Flow (Diagonal/Vertical) */
+        @keyframes pipeFlowDown {
+            0% { background-position-y: 0; }
+            100% { background-position-y: 10px; }
+        }
+
+
+    </style>
+    
+</head>
+<body>
+
+    <!--
+        Nutrient Pipes are positioned absolutely on the simulatorContainer.
+        Vertical Pipes (Pump to Bottle Top)
+    -->
+    <div id="pumpPipeA" class="nutrient-pipe vertical"></div>
+    <div id="pumpPipeB" class="nutrient-pipe vertical"></div>
+    <div id="pumpPipeC" class="nutrient-pipe vertical"></div>
+
+    <!-- Horizontal Pipes (Bottle side to Water Tank entry) -->
+    <div id="pipeA" class="nutrient-pipe horizontal"></div>
+    <div id="pipeB" class="nutrient-pipe horizontal"></div>
+    <div id="pipeC" class="nutrient-pipe horizontal"></div>
+
+
+    <div id="simulatorContainer">
+
+        <div id="towerSection" class="section-container">
+            <div class="section-title">Green Warriors Tower</div>
+            <div id="tower-layout">
+                <div id="leftLight" class="grow-light">
+                    <div class="light-glow"></div>
+                </div>
+                <div id="tower">
+                    <div id="mainPipe">
+                        <div id="mainPipeFlow"></div> 
+                    </div>
+                    <div class="plant-pocket"></div>
+                    <div class="plant-pocket"></div>
+                    <div class="plant-pocket"></div>
+                    <div class="plant-pocket"></div>
+                    <div class="plant-pocket"></div>
+                </div>
+                <div id="rightLight" class="grow-light">
+                    <div class="light-glow"></div>
+                </div>
+            </div>
+            
+            <div id="waterTank">
+                <div id="waterTankLabel">Water Tank</div>
+                <div id="waterLevel">
+                    <div id="mainPump"></div>
+                    <div id="glowA" class="entry-glow" style="background-color: var(--color-red); left: 10%;"></div>
+                    <div id="glowB" class="entry-glow" style="background-color: var(--color-green); left: 45%;"></div>
+                    <div id="glowC" class="entry-glow" style="background-color: var(--color-purple); left: 80%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="circuitSection" class="section-container">
+            <div id="circuitBox">
+                <div class="section-title">SmartGrow Controller</div>
+
+                <div class="ac-socket-group">
+                    <div class="ac-socket">
+                        <div id="ac1-indicator" class="socket-indicator"></div>AC1 (Lights)
+                        <div class="board-controls" style="margin-top: 5px;">
+                            <button id="btnBoardLightsOn" class="board-btn-on" onclick="toggleLights(true)" aria-pressed="false">ON</button>
+                            <button id="btnBoardLightsOff" class="board-btn-off" onclick="toggleLights(false)" aria-pressed="false">OFF</button>
+                        </div>
+                    </div>
+                    <div class="ac-socket">
+                        <div id="ac2-indicator" class="socket-indicator"></div>AC2 (Pump)
+                        <div class="board-controls" style="margin-top: 5px;">
+                            <button id="btnBoardPumpOn" class="board-btn-on" onclick="toggleMainPump(true)" aria-pressed="false">ON</button>
+                            <button id="btnBoardPumpOff" class="board-btn-off" onclick="toggleMainPump(false)" aria-pressed="false">OFF</button>
+                        </div>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 1.1rem; font-weight: 600; border-top: 1px dashed #cbd5e1; padding-top: 10px; margin: 10px 0;">Peristaltic Dosing Pumps</h3>
+                
+                <div id="pumpA" class="pump-block">
+                    <div class="pump-label">A</div>
+                    <div class="pump-led" id="ledA"></div>
+                    <div class="pump-visual"></div>
+                    <div class="board-controls">
+                        <button id="btnBoardAOn" class="board-btn-on" onclick="toggleNutrient('A', true)" aria-label="Nutrient A Dose ON" aria-pressed="false">DOSE</button>
+                        <button id="btnBoardAOff" class="board-btn-off" onclick="toggleNutrient('A', false)" aria-label="Nutrient A Dose OFF" aria-pressed="false">STOP</button>
+                    </div>
+                </div>
+
+                <div id="pumpB" class="pump-block">
+                    <div class="pump-label">B</div>
+                    <div class="pump-led" id="ledB"></div>
+                    <div class="pump-visual"></div>
+                    <div class="board-controls">
+                        <button id="btnBoardBOn" class="board-btn-on" onclick="toggleNutrient('B', true)" aria-label="Nutrient B Dose ON" aria-pressed="false">DOSE</button>
+                        <button id="btnBoardBOff" class="board-btn-off" onclick="toggleNutrient('B', false)" aria-label="Nutrient B Dose OFF" aria-pressed="false">STOP</button>
+                    </div>
+                </div>
+
+                <div id="pumpC" class="pump-block">
+                    <div class="pump-label">C</div>
+                    <div class="pump-led" id="ledC"></div>
+                    <div class="pump-visual"></div>
+                    <div class="board-controls">
+                        <button id="btnBoardCOn" class="board-btn-on" onclick="toggleNutrient('C', true)" aria-label="Nutrient C Dose ON" aria-pressed="false">DOSE</button>
+                        <button id="btnBoardCOff" class="board-btn-off" onclick="toggleNutrient('C', false)" aria-label="Nutrient C Dose OFF" aria-pressed="false">STOP</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottles are visually aligned with the tank now -->
+            <div id="bottlesContainer">
+                <div id="bottleA" class="nutrient-bottle">
+                    <div class="bottle-liquid" id="liquidA"></div>
+                    <small style="position: absolute; top: 2px; left: 50%; transform: translateX(-50%); font-weight: 700; color: #333;">A (Red)</small>
+                    <!-- Connection point where the pipe should visually end (now on the left) -->
+                    <div id="bottleConnA" class="bottle-connection" style="border-color: var(--color-red); left: 0; transform: translateX(-50%);"></div>
+                    <!-- New Top Connection Point for PumpPipe -->
+                    <div class="bottle-top-connection" style="background-color: var(--color-red);"></div>
+                </div>
+                <div id="bottleB" class="nutrient-bottle">
+                    <div class="bottle-liquid" id="liquidB"></div>
+                    <small style="position: absolute; top: 2px; left: 50%; transform: translateX(-50%); font-weight: 700; color: #333;">B (Grn)</small>
+                    <div id="bottleConnB" class="bottle-connection" style="border-color: var(--color-green); left: 0; transform: translateX(-50%);"></div>
+                    <div class="bottle-top-connection" style="background-color: var(--color-green);"></div>
+                </div>
+                <div id="bottleC" class="nutrient-bottle">
+                    <div class="bottle-liquid" id="liquidC"></div>
+                    <small style="position: absolute; top: 2px; left: 50%; transform: translateX(-50%); font-weight: 700; color: #333;">C (Prpl)</small>
+                    <div id="bottleConnC" class="bottle-connection" style="border-color: var(--color-purple); left: 0; transform: translateX(-50%);"></div>
+                    <div class="bottle-top-connection" style="background-color: var(--color-purple);"></div>
+                </div>
+            </div>
+            
+        </div>
+
+        <div id="appSection" class="section-container">
+            <div id="appPanel">
+                <div id="appHeader">
+                    <h1>SmartGrow</h1>
+                    <p>Aeroponic Tower System Control</p>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        Grow Lights <small>AC Socket 1</small>
+                    </div>
+                    <div id="statusLights" class="status-badge">OFF</div>
+                    <div class="app-buttons">
+                        <button id="btnAppLightsOn" class="app-btn-on" onclick="toggleLights(true)" aria-pressed="false">ON</button>
+                        <button id="btnAppLightsOff" class="app-btn-off" onclick="toggleLights(false)" aria-pressed="false">OFF</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        Main Pump <small>AC Socket 2</small>
+                    </div>
+                    <div id="statusPump" class="status-badge">OFF</div>
+                    <div class="app-buttons">
+                        <button id="btnAppPumpOn" class="app-btn-on" onclick="toggleMainPump(true)" aria-pressed="false">ON</button>
+                        <button id="btnAppPumpOff" class="app-btn-off" onclick="toggleMainPump(false)" aria-pressed="false">OFF</button>
+                    </div>
+                </div>
+
+                <h3 style="margin: 0; padding-top: 10px; border-top: 1px dashed #e2e8f0;">Nutrient Dosing Controls</h3>
+
+                <div class="control-group">
+                    <div class="control-label">Nutrient A <small style="color: var(--color-red);"></small></div>
+                    <div id="statusA" class="status-badge">OFF</div>
+                    <div class="app-buttons">
+                        <button id="btnAppAOn" class="app-btn-on" onclick="toggleNutrient('A', true)" aria-pressed="false">DOSE</button>
+                        <button id="btnAppAOff" class="app-btn-off" onclick="toggleNutrient('A', false)" aria-pressed="false">STOP</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">Nutrient B <small style="color: var(--color-green);"></small></div>
+                    <div id="statusB" class="status-badge">OFF</div>
+                    <div class="app-buttons">
+                        <button id="btnAppBOn" class="app-btn-on" onclick="toggleNutrient('B', true)" aria-pressed="false">DOSE</button>
+                        <button id="btnAppBOff" class="app-btn-off" onclick="toggleNutrient('B', false)" aria-pressed="false">STOP</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <div class="control-label">Nutrient C <small style="color: var(--color-purple);"></small></div>
+                    <div id="statusC" class="status-badge">OFF</div>
+                    <div class="app-buttons">
+                        <button id="btnAppCOn" class="app-btn-on" onclick="toggleNutrient('C', true)" aria-pressed="false">DOSE</button>
+                        <button id="btnAppCOff" class="app-btn-off" onclick="toggleNutrient('C', false)" aria-pressed="false">STOP</button>
+                    </div>
+                </div>
+
+                <!-- Message Box for alerts -->
+                <div id="messageBox" style="min-height: 40px; border-radius: 8px; padding: 10px; font-size: 0.9rem; font-weight: 500; text-align: center; opacity: 0; transition: opacity 0.5s ease, background-color 0.5s ease; background-color: #fef3c7; color: #92400e;">
+                    System Status: OK
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- Global State Management ---
+    const state = {
+        lightsOn: false,
+        mainPumpOn: false,
+        nutrientA: { isDosing: false, level: 100 },
+        nutrientB: { isDosing: false, level: 100 },
+        nutrientC: { isDosing: false, level: 100 },
+    };
+
+    // Intervals storage for dosing simulation
+    const dosingIntervals = {
+        A: null,
+        B: null,
+        C: null
+    };
+
+    // --- DOM Element References ---
+    const DOM = {
+        // Main sections
+        simulatorContainer: document.getElementById('simulatorContainer'),
+        towerSection: document.getElementById('towerSection'),
+        waterTank: document.getElementById('waterTank'),
+        mainPipeFlow: document.getElementById('mainPipeFlow'),
+        
+        // AC indicators
+        ac1Indicator: document.getElementById('ac1-indicator'),
+        ac2Indicator: document.getElementById('ac2-indicator'),
+        
+        // Status badges (App Panel)
+        statusLights: document.getElementById('statusLights'),
+        statusPump: document.getElementById('statusPump'),
+        statusA: document.getElementById('statusA'),
+        statusB: document.getElementById('statusB'),
+        statusC: document.getElementById('statusC'),
+
+        // Dosing LEDs (Circuit Board)
+        ledA: document.getElementById('ledA'),
+        ledB: document.getElementById('ledB'),
+        ledC: document.getElementById('ledC'),
+
+        // Nutrient Pipes
+        pipeA: document.getElementById('pipeA'),
+        pipeB: document.getElementById('pipeB'),
+        pipeC: document.getElementById('pipeC'),
+        pumpPipeA: document.getElementById('pumpPipeA'),
+        pumpPipeB: document.getElementById('pumpPipeB'),
+        pumpPipeC: document.getElementById('pumpPipeC'),
+
+        // Tank Glows
+        glowA: document.getElementById('glowA'),
+        glowB: document.getElementById('glowB'),
+        glowC: document.getElementById('glowC'),
+
+        // Liquid Levels & Buttons
+        liquidA: document.getElementById('liquidA'),
+        liquidB: document.getElementById('liquidB'),
+        liquidC: document.getElementById('liquidC'),
+        
+        // Message Box
+        messageBox: document.getElementById('messageBox'),
+
+        // Buttons (App and Board - use common prefix 'btn')
+        buttons: Array.from(document.querySelectorAll('button[id^="btn"]'))
+    };
+
+    // --- Utility Functions ---
+
+    /** Displays a message in the custom message box */
+    function showMessage(text, isError = false) {
+        DOM.messageBox.textContent = text;
+        DOM.messageBox.style.backgroundColor = isError ? '#fee2e2' : '#d1fae5';
+        DOM.messageBox.style.color = isError ? '#991b1b' : '#065f46';
+        DOM.messageBox.style.opacity = 1;
+        
+        clearTimeout(DOM.messageBox.timeout);
+        DOM.messageBox.timeout = setTimeout(() => {
+            DOM.messageBox.style.opacity = 0;
+        }, 3000);
+    }
+
+    /** Updates the visual state of all buttons based on global state */
+    function updateButtons() {
+        DOM.buttons.forEach(button => {
+            const id = button.id;
+            let active = false;
+
+            if (id.includes('Lights')) {
+                active = state.lightsOn;
+            } else if (id.includes('Pump')) {
+                active = state.mainPumpOn;
+            } else if (id.includes('A')) {
+                active = state.nutrientA.isDosing;
+            } else if (id.includes('B')) {
+                active = state.nutrientB.isDosing;
+            } else if (id.includes('C')) {
+                active = state.nutrientC.isDosing;
+            }
+
+            if (id.endsWith('On') || id.endsWith('DOSE')) {
+                button.setAttribute('aria-pressed', active ? 'true' : 'false');
+            } else if (id.endsWith('Off') || id.endsWith('STOP')) {
+                button.setAttribute('aria-pressed', !active ? 'true' : 'false');
+            }
+        });
+    }
+
+    /** The central function to synchronize all visuals with the global state */
+    function updateVisuals() {
+        // 1. Lights
+        DOM.towerSection.classList.toggle('lights-active', state.lightsOn);
+        DOM.ac1Indicator.closest('.ac-socket').classList.toggle('ac1-active', state.lightsOn);
+        DOM.statusLights.textContent = state.lightsOn ? 'ON' : 'OFF';
+        DOM.statusLights.classList.toggle('status-on', state.lightsOn);
+
+        // 2. Main Pump
+        DOM.waterTank.classList.toggle('pump-active', state.mainPumpOn);
+        DOM.ac2Indicator.closest('.ac-socket').classList.toggle('ac2-active', state.mainPumpOn);
+        DOM.mainPipeFlow.classList.toggle('upward-flow-on', state.mainPumpOn);
+        DOM.statusPump.textContent = state.mainPumpOn ? 'RUNNING' : 'OFF';
+        DOM.statusPump.classList.toggle('status-on', state.mainPumpOn);
+
+        // 3. Nutrients (A, B, C)
+        ['A', 'B', 'C'].forEach(type => {
+            const nutrientState = state[`nutrient${type}`];
+            const isDosing = nutrientState.isDosing;
+            const level = nutrientState.level;
+
+            // LED and Status Badge
+            DOM[`led${type}`].classList.toggle('active', isDosing);
+            DOM[`status${type}`].textContent = isDosing ? 'DOSING' : 'OFF';
+            DOM[`status${type}`].classList.toggle('status-on', isDosing);
+
+            // Pipes and Tank Glow
+            DOM[`pipe${type}`].classList.toggle(`flow-active-${type}`, isDosing);
+            DOM[`pumpPipe${type}`].classList.toggle(`flow-active-${type}`, isDosing);
+            DOM[`glow${type}`].classList.toggle('is-dosing', isDosing);
+            DOM[`glow${type}`].style.opacity = isDosing ? 1 : 0;
+
+            // Liquid Level
+            DOM[`liquid${type}`].style.height = `${level}%`;
+            
+            // Check for empty bottle
+            if (level <= 0) {
+                // If dosing is true, stop it immediately if bottle is empty
+                if (isDosing) {
+                    // Turn off dosing (this will call updateVisuals again)
+                    toggleNutrient(type, false, true); 
+                    showMessage(`Nutrient ${type} is EMPTY! Dosing stopped.`, true);
+                }
+                // Prevent starting dosing if empty
+                DOM[`liquid${type}`].parentElement.classList.add('empty');
+            } else {
+                DOM[`liquid${type}`].parentElement.classList.remove('empty');
+            }
+        });
+
+        // 4. Update Buttons (must happen after status is finalized)
+        updateButtons();
+    }
+
+
+    // --- Control Functions ---
+
+    function toggleLights(status) {
+        state.lightsOn = status;
+        updateVisuals();
+        showMessage(`Grow Lights turned ${status ? 'ON' : 'OFF'}.`);
+    }
+
+    function toggleMainPump(status) {
+        state.mainPumpOn = status;
+        updateVisuals();
+        showMessage(`Main Pump turned ${status ? 'ON' : 'OFF'}.`);
+    }
+
+    /**
+     * Toggles a nutrient pump on or off.
+     * @param {string} type - 'A', 'B', or 'C'.
+     * @param {boolean} status - true for DOSE, false for STOP.
+     * @param {boolean} isSystemStop - true if stopped by system (e.g., empty bottle).
+     */
+    function toggleNutrient(type, status, isSystemStop = false) {
+        const nutrientKey = `nutrient${type}`;
+        const nutrient = state[nutrientKey];
+
+        // Do not start dosing if liquid is empty
+        if (status && nutrient.level <= 0) {
+            showMessage(`Cannot start dosing. Nutrient ${type} bottle is empty.`, true);
+            return;
+        }
+
+        nutrient.isDosing = status;
+
+        if (status) {
+            // Start dosing simulation: decrease liquid level every 100ms
+            if (!dosingIntervals[type]) {
+                dosingIntervals[type] = setInterval(() => {
+                    if (nutrient.level > 0) {
+                        // Decrease level by a small amount (0.1% per interval)
+                        nutrient.level = Math.max(0, nutrient.level - 0.1); 
+                        // Call updateVisuals frequently for smooth animation
+                        updateVisuals(); 
+                    } else {
+                        // Auto-stop if it hits zero
+                        toggleNutrient(type, false, true);
+                    }
+                }, 100);
+            }
+            if (!isSystemStop) showMessage(`Nutrient ${type} Dosing Started.`);
+        } else {
+            // Stop dosing simulation
+            clearInterval(dosingIntervals[type]);
+            dosingIntervals[type] = null;
+            if (!isSystemStop) showMessage(`Nutrient ${type} Dosing Stopped.`);
+        }
+
+        updateVisuals();
+    }
+
+    // --- Initialize Simulator on Load ---
+    window.onload = function() {
+        updateVisuals();
+        // Allow refill by double-clicking the bottle
+        ['A', 'B', 'C'].forEach(type => {
+            document.getElementById(`bottle${type}`).ondblclick = () => {
+                if (!state[`nutrient${type}`].isDosing) {
+                    state[`nutrient${type}`].level = 100;
+                    showMessage(`Nutrient ${type} bottle refilled.`);
+                    updateVisuals();
+                } else {
+                    showMessage(`Cannot refill while dosing. Stop pump ${type} first.`, true);
+                }
+            };
+        });
+        showMessage('Simulator Initialized. Double-click bottles to refill!');
+    };
+
+</script>
+
+</body>
+</html>

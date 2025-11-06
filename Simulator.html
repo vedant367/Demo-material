@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SmartGrow — Nature-Tech Fusion</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1: #eafff5;
+    --bg-2: #f0fff9;
+    --card: rgba(255,255,255,0.78);
+    --glass-border: rgba(255,255,255,0.45);
+    --muted: #4b5563;
+    --text: #052034;
+    --accent: #16a34a;     /* green */
+    --accent-2: #06b6d4;   /* cyan */
+    --sun: #f59e0b;        /* warm for grow light */
+    --danger: #ef4444;
+    --radius-lg: 20px;
+    --radius-md: 12px;
+    --shadow: 0 10px 30px rgba(6,22,34,0.12);
+    --glass-blur: 10px;
+  }
+
+  /* base */
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    color:var(--text);
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(6,182,150,0.06), transparent 10%),
+                radial-gradient(900px 500px at 90% 90%, rgba(6,182,220,0.04), transparent 12%),
+                linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 60%);
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  /* faint nature overlap (created with CSS shapes for brand feel) */
+  .nature-overlay{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+  }
+  .nature-wave{
+    position:absolute; left:0; right:0; bottom:-20%;
+    height:60vh;
+    background: radial-gradient(60% 80% at 10% 40%, rgba(32,129,100,0.06), transparent 12%),
+                linear-gradient(180deg, rgba(30,144,110,0.02), rgba(10,80,60,0.03));
+    filter: blur(40px) saturate(120%);
+    transform: translateY(10%);
+  }
+
+  /* layout */
+  .wrap{max-width:1180px;margin:28px auto;padding:20px;position:relative;z-index:2}
+  header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--glass-border);backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow)}
+  .brand{display:flex;flex-direction:column}
+  .brand .title{font-size:22px;font-weight:800;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;color:transparent}
+  .brand .sub{font-size:12px;color:var(--muted);margin-top:4px}
+
+  .header-right{display:flex;align-items:center;gap:14px}
+  .clock{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;background:rgba(255,255,255,0.6);padding:8px 10px;border-radius:10px;border:1px solid rgba(8,10,15,0.03);font-weight:600;color:var(--muted)}
+  .connected{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+  .connected .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 8px 28px rgba(22,163,74,0.16)}
+
+  /* main grid */
+  main{display:grid;grid-template-columns:1fr 350px;gap:18px;margin-top:18px}
+  @media (max-width:1060px){ main{grid-template-columns:1fr} }
+
+  /* card style (glass) */
+  .card{background:var(--card);border-radius:var(--radius-lg);padding:16px;border:1px solid var(--glass-border);backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow)}
+  .card h2{margin:0;font-size:16px;font-weight:700}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* Controls area */
+  .controls-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+  @media (max-width:720px){ .controls-grid{grid-template-columns:1fr} }
+  .control{padding:12px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.78));border:1px solid rgba(8,10,15,0.03)}
+  .control-top{display:flex;justify-content:space-between;align-items:center}
+  .left-meta{display:flex;gap:12px;align-items:center}
+  .icon-surface{width:56px;height:56px;border-radius:12px;color:white;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+  .icon-light{background:linear-gradient(90deg,var(--sun),#ff7a45);box-shadow:0 10px 30px rgba(255,150,80,0.12)}
+  .icon-pump{background:linear-gradient(90deg,#06b6d4,#0ea5a4);box-shadow:0 10px 30px rgba(6,182,150,0.1)}
+
+  .status-line{font-weight:700}
+  .status-small{font-size:13px;color:var(--muted)}
+
+  /* fancy toggle with ripple */
+  .toggle{width:64px;height:36px;border-radius:999px;background:linear-gradient(180deg,#eef6f6,#f8ffff);border:1px solid rgba(8,10,15,0.04);position:relative;cursor:pointer;display:inline-block;box-shadow:inset 0 -2px 6px rgba(10,20,20,0.02)}
+  .toggle .knob{position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:999px;background:white;box-shadow:0 8px 20px rgba(2,6,15,0.12);transition:transform .22s cubic-bezier(.2,.9,.3,1)}
+  .toggle.on{background:linear-gradient(90deg,var(--accent),var(--accent-2));box-shadow:0 12px 40px rgba(6,182,150,0.12)}
+  .toggle.on .knob{transform:translateX(28px)}
+  .toggle:active .knob{transform:scale(.98)}
+  .toggle.ripple:after{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;background:rgba(255,255,255,0.25);border-radius:50%;transform:translate(-50%,-50%) scale(1);opacity:0;transition:opacity .35s, transform .45s}
+  .toggle.ripple:active:after{transform:translate(-50%,-50%) scale(8);opacity:1;transition:opacity .6s, transform .6s}
+
+  /* schedule block */
+  .sched{margin-top:12px;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(245,255,250,0.6));border:1px solid rgba(6,182,150,0.06)}
+  .sched .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  input[type=time], input[type=number]{padding:8px;border-radius:10px;border:1px solid rgba(10,20,20,0.04);background:white;font-size:14px}
+  .days{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .day-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(10,20,20,0.04);background:rgba(255,255,255,0.9);cursor:pointer;font-weight:700;color:var(--muted)}
+  .day-btn.on{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white;box-shadow:0 12px 36px rgba(6,182,150,0.12)}
+
+  /* Nutrients grid */
+  .nutrient-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  @media (max-width:980px){ .nutrient-grid{grid-template-columns:1fr} }
+  .nut-card{padding:12px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.96), rgba(255,255,255,0.86));border:1px solid rgba(8,10,15,0.03)}
+  .nut-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .nut-qty{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(10,20,20,0.04);font-size:14px}
+
+  /* dispensing / liquid style */
+  .dispense-wrap{margin-top:10px}
+  .dispense{padding:10px;border-radius:12px;background:linear-gradient(180deg,#f7fffb,#ecfff8);border:1px solid rgba(6,182,150,0.06)}
+  .dispense .meta{display:flex;justify-content:space-between;align-items:center}
+  .progress-track{height:14px;background:linear-gradient(180deg, rgba(2,6,23,0.04), rgba(2,6,23,0.02));border-radius:999px;margin-top:10px;overflow:hidden;position:relative}
+  /* liquid look using pseudo gradient + wave */
+  .progress-bar{height:100%;background:linear-gradient(90deg,#7ef5b8,#60a5fa);width:0%;transition:width .35s linear;position:relative;overflow:hidden}
+  .progress-bar:after{content:'';position:absolute;left:-20%;top:-40%;width:220%;height:200%;background:radial-gradient(circle at 10% 20%, rgba(255,255,255,0.25), transparent 8%), radial-gradient(circle at 70% 80%, rgba(255,255,255,0.12), transparent 8%);opacity:0.55;transform:translateY(10%);mix-blend-mode:overlay}
+
+  /* sensors */
+  .sensors{display:grid;gap:12px;margin-top:12px}
+  .sensor{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(180deg,#ffffff,#f8fffb);border:1px solid rgba(8,10,15,0.03)}
+  .sensor .left{display:flex;gap:10px;align-items:center}
+  .sensor .icon{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;color:white}
+  .sensor .value{font-size:20px;font-weight:800}
+
+  /* responsive tweaks */
+  @media (max-width:520px){
+    .icon-surface{width:44px;height:44px}
+    .toggle{width:56px;height:32px}
+    .toggle .knob{width:26px;height:26px}
+    .nutrient-grid{gap:10px}
+  }
+
+  /* tiny helpers */
+  .muted-xs{color:var(--muted);font-size:12px}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+  <div class="nature-overlay" aria-hidden>
+    <div class="nature-wave"></div>
+  </div>
+
+  <div class="wrap">
+    <header role="banner">
+      <div class="brand">
+        <div class="title">SmartGrow</div>
+        <div class="sub">Nature-Tech Control Panel — Live Simulation</div>
+      </div>
+
+      <div class="header-right">
+        <div class="clock" id="liveClock">--:--:--</div>
+        <div class="connected"><div class="dot" aria-hidden></div><div class="muted">Connected</div></div>
+      </div>
+    </header>
+
+    <main>
+      <!-- left column -->
+      <section>
+        <!-- Controls -->
+        <div class="card" role="region" aria-label="Controls">
+          <h2>Controls</h2>
+          <div class="controls-grid" role="list">
+            <!-- Grow Lights -->
+            <div class="control" role="listitem" aria-label="Grow Lights control">
+              <div class="control-top">
+                <div class="left-meta">
+                  <div class="icon-surface icon-light" aria-hidden>☀️</div>
+                  <div>
+                    <div class="status-line">Grow Lights</div>
+                    <div class="status-small">Status: <span id="lightStatus">OFF</span></div>
+                  </div>
+                </div>
+                <div class="toggle ripple" id="lightToggle" role="button" aria-pressed="false"><div class="knob"></div></div>
+              </div>
+
+              <div class="sched" aria-label="Lights schedule">
+                <div class="row" style="gap:12px">
+                  <div style="display:flex;gap:10px;align-items:center"><label class="muted-xs">Auto Schedule</label><input type="checkbox" id="lightAuto"></div>
+                  <div class="muted-xs">Auto disables manual toggle</div>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+                  <div>
+                    <label class="muted-xs">Start</label><br>
+                    <input type="time" id="lightStart" value="08:00">
+                  </div>
+                  <div>
+                    <label class="muted-xs">End</label><br>
+                    <input type="time" id="lightEnd" value="20:00">
+                  </div>
+                </div>
+
+                <div class="days" id="lightDays" aria-hidden></div>
+              </div>
+            </div>
+
+            <!-- Water Pump -->
+            <div class="control" role="listitem" aria-label="Water Pump control">
+              <div class="control-top">
+                <div class="left-meta">
+                  <div class="icon-surface icon-pump" aria-hidden>💧</div>
+                  <div>
+                    <div class="status-line">Water Pump</div>
+                    <div class="status-small">Status: <span id="pumpStatus">OFF</span></div>
+                  </div>
+                </div>
+                <div class="toggle ripple" id="pumpToggle" role="button" aria-pressed="false"><div class="knob"></div></div>
+              </div>
+
+              <div class="sched" aria-label="Pump schedule">
+                <div class="row" style="gap:12px">
+                  <div style="display:flex;gap:10px;align-items:center"><label class="muted-xs">Auto Schedule</label><input type="checkbox" id="pumpAuto"></div>
+                  <div class="muted-xs">Auto disables manual toggle</div>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+                  <div>
+                    <label class="muted-xs">Start</label><br>
+                    <input type="time" id="pumpStart" value="09:00">
+                  </div>
+                  <div>
+                    <label class="muted-xs">End</label><br>
+                    <input type="time" id="pumpEnd" value="18:00">
+                  </div>
+                </div>
+
+                <div class="days" id="pumpDays" aria-hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nutrients -->
+        <div class="card" style="margin-top:16px" role="region" aria-label="Nutrient dosing">
+          <h2>Nutrient Dosing</h2>
+
+          <div class="nutrient-grid">
+            <!-- Nutrient A -->
+            <div class="nut-card" id="nutA" aria-label="Nutrient A">
+              <div class="nut-top">
+                <div style="display:flex;gap:10px;align-items:center">
+                  <div style="width:10px;height:10px;border-radius:4px;background:var(--danger)"></div>
+                  <div style="font-weight:700">Nutrient A</div>
+                </div>
+                <div class="toggle ripple" id="nutAToggle"><div class="knob"></div></div>
+              </div>
+
+              <div class="dispense-wrap" id="nutADispense"></div>
+
+              <div style="margin-top:10px"><label class="muted-xs">Quantity (ml)</label><br><input type="number" min="0" id="nutAQty" class="nut-qty" value="10"></div>
+              <div style="margin-top:8px"><label class="muted-xs">Dose Time</label><br><input type="time" id="nutATime" value="10:00"></div>
+              <div class="days" id="nutADays" style="margin-top:8px"></div>
+              <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+                <div style="display:flex;gap:8px;align-items:center"><label class="muted-xs">Auto Schedule</label><input type="checkbox" id="nutAAuto"></div>
+                <div class="muted-xs">Auto disables manual toggle</div>
+              </div>
+            </div>
+
+            <!-- Nutrient B -->
+            <div class="nut-card" id="nutB" aria-label="Nutrient B">
+              <div class="nut-top">
+                <div style="display:flex;gap:10px;align-items:center">
+                  <div style="width:10px;height:10px;border-radius:4px;background:#10b981"></div>
+                  <div style="font-weight:700">Nutrient B</div>
+                </div>
+                <div class="toggle ripple" id="nutBToggle"><div class="knob"></div></div>
+              </div>
+
+              <div class="dispense-wrap" id="nutBDispense"></div>
+
+              <div style="margin-top:10px"><label class="muted-xs">Quantity (ml)</label><br><input type="number" min="0" id="nutBQty" class="nut-qty" value="10"></div>
+              <div style="margin-top:8px"><label class="muted-xs">Dose Time</label><br><input type="time" id="nutBTime" value="10:00"></div>
+              <div class="days" id="nutBDays" style="margin-top:8px"></div>
+              <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+                <div style="display:flex;gap:8px;align-items:center"><label class="muted-xs">Auto Schedule</label><input type="checkbox" id="nutBAuto"></div>
+                <div class="muted-xs">Auto disables manual toggle</div>
+              </div>
+            </div>
+
+            <!-- Nutrient C -->
+            <div class="nut-card" id="nutC" aria-label="Nutrient C">
+              <div class="nut-top">
+                <div style="display:flex;gap:10px;align-items:center">
+                  <div style="width:10px;height:10px;border-radius:4px;background:#8b5cf6"></div>
+                  <div style="font-weight:700">Nutrient C</div>
+                </div>
+                <div class="toggle ripple" id="nutCToggle"><div class="knob"></div></div>
+              </div>
+
+              <div class="dispense-wrap" id="nutCDispense"></div>
+
+              <div style="margin-top:10px"><label class="muted-xs">Quantity (ml)</label><br><input type="number" min="0" id="nutCQty" class="nut-qty" value="10"></div>
+              <div style="margin-top:8px"><label class="muted-xs">Dose Time</label><br><input type="time" id="nutCTime" value="10:00"></div>
+              <div class="days" id="nutCDays" style="margin-top:8px"></div>
+              <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+                <div style="display:flex;gap:8px;align-items:center"><label class="muted-xs">Auto Schedule</label><input type="checkbox" id="nutCAuto"></div>
+                <div class="muted-xs">Auto disables manual toggle</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- right column -->
+      <aside>
+        <div class="card" role="region" aria-label="Live sensor data">
+          <h2>Live Sensor Data</h2>
+
+          <div class="sensors">
+            <div class="sensor">
+              <div class="left">
+                <div class="icon" style="background:linear-gradient(90deg,#ff7a7a,#ffb199)">🌡️</div>
+                <div>
+                  <div class="muted-xs">Temperature</div>
+                  <div class="value" id="tempVal">-- °C</div>
+                </div>
+              </div>
+              <div class="muted-xs">simulated</div>
+            </div>
+
+            <div class="sensor">
+              <div class="left">
+                <div class="icon" style="background:linear-gradient(90deg,#60a5fa,#3b82f6)">💧</div>
+                <div>
+                  <div class="muted-xs">Humidity</div>
+                  <div class="value" id="humVal">-- %</div>
+                </div>
+              </div>
+              <div class="muted-xs">simulated</div>
+            </div>
+
+            <div class="sensor">
+              <div class="left">
+                <div class="icon" style="background:linear-gradient(90deg,#34d399,#10b981)">🚰</div>
+                <div>
+                  <div class="muted-xs">Water Level</div>
+                  <div class="value" id="waterVal">-- %</div>
+                </div>
+              </div>
+              <div style="width:120px">
+                <div style="height:10px;background:rgba(2,6,23,0.05);border-radius:999px;overflow:hidden">
+                  <div id="waterBar" style="height:10px;background:linear-gradient(90deg,#7ef5b8,#60a5fa);width:0%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px" class="muted-xs">All controls run locally — this is a frontend simulation.</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+<script>
+/* SmartGrow — Nature-Tech Fusion (vanilla JS)
+   - Live clock
+   - Manual + Auto schedule (lights/pump)
+   - Nutrients A/B/C dosing with ml countdown & progress (auto-stop)
+   - Simulated sensors
+   - Responsive, glass UI with organic accents
+*/
+
+/* Helper selectors */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const dayLabels = ['S','M','T','W','T','F','S'];
+
+/* Elements */
+const elClock = $('#liveClock');
+
+/* Controls */
+const elLightToggle = $('#lightToggle');
+const elPumpToggle  = $('#pumpToggle');
+const elLightStatus = $('#lightStatus');
+const elPumpStatus  = $('#pumpStatus');
+const elLightAuto = $('#lightAuto'), elPumpAuto = $('#pumpAuto');
+const elLightStart = $('#lightStart'), elLightEnd = $('#lightEnd');
+const elPumpStart = $('#pumpStart'), elPumpEnd = $('#pumpEnd');
+const elLightDays = $('#lightDays'), elPumpDays = $('#pumpDays');
+
+/* Nutrients */
+const nutEls = {
+  A: { toggle:$('#nutAToggle'), qty:$('#nutAQty'), time:$('#nutATime'), auto:$('#nutAAuto'), days:$('#nutADays'), dispWrap:$('#nutADispense') },
+  B: { toggle:$('#nutBToggle'), qty:$('#nutBQty'), time:$('#nutBTime'), auto:$('#nutBAuto'), days:$('#nutBDays'), dispWrap:$('#nutBDispense') },
+  C: { toggle:$('#nutCToggle'), qty:$('#nutCQty'), time:$('#nutCTime'), auto:$('#nutCAuto'), days:$('#nutCDays'), dispWrap:$('#nutCDispense') }
+};
+
+/* Sensors */
+const elTemp = $('#tempVal'), elHum = $('#humVal'), elWater = $('#waterVal'), elWaterBar = $('#waterBar');
+
+/* Initial state */
+const lights = { on:false, auto:false, start: elLightStart.value, end: elLightEnd.value, days: [1,1,1,1,1,1,1] };
+const pump =   { on:false, auto:false, start: elPumpStart.value, end: elPumpEnd.value, days: [1,1,1,1,1,1,1] };
+const nutrients = {
+  A: { on:false, auto:false, qty: +$('#nutAQty').value, time: $('#nutATime').value, days:[1,1,1,1,1,1,1], dispensing:false, remaining:0 },
+  B: { on:false, auto:false, qty: +$('#nutBQty').value, time: $('#nutBTime').value, days:[1,1,1,1,1,1,1], dispensing:false, remaining:0 },
+  C: { on:false, auto:false, qty: +$('#nutCQty').value, time: $('#nutCTime').value, days:[1,1,1,1,1,1,1], dispensing:false, remaining:0 }
+};
+
+/* Create day buttons for any container */
+function createDayBtns(container, arr){
+  container.innerHTML = '';
+  dayLabels.forEach((d,i) => {
+    const b = document.createElement('button');
+    b.className = 'day-btn' + (arr[i] ? ' on' : '');
+    b.textContent = d;
+    b.title = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][i];
+    b.addEventListener('click', () => {
+      arr[i] = arr[i] ? 0 : 1;
+      b.classList.toggle('on');
+    });
+    container.appendChild(b);
+  });
+}
+
+/* Initialize day selectors */
+createDayBtns(elLightDays, lights.days);
+createDayBtns(elPumpDays, pump.days);
+createDayBtns(nutEls.A.days, nutrients.A.days);
+createDayBtns(nutEls.B.days, nutrients.B.days);
+createDayBtns(nutEls.C.days, nutrients.C.days);
+
+/* Toggle UI helpers */
+function setToggle(el, state){
+  el.classList.toggle('on', !!state);
+  el.setAttribute('aria-pressed', !!state);
+}
+
+/* Update UI for lights/pump/nutrients */
+function updateUI(){
+  elLightStatus.textContent = lights.on ? 'ON' : 'OFF';
+  elPumpStatus.textContent  = pump.on ? 'ON' : 'OFF';
+  setToggle(elLightToggle, lights.on);
+  setToggle(elPumpToggle, pump.on);
+
+  Object.keys(nutEls).forEach(k=>{
+    setToggle(nutEls[k].toggle, nutrients[k].on);
+    nutEls[k].qty.value = nutrients[k].qty;
+    nutEls[k].time.value = nutrients[k].time;
+    nutEls[k].auto.checked = nutrients[k].auto;
+  });
+
+  elLightAuto.checked = lights.auto;
+  elPumpAuto.checked = pump.auto;
+}
+
+/* Manual toggles */
+elLightToggle.addEventListener('click', () => {
+  if(lights.auto) return; lights.on = !lights.on; updateUI();
+});
+elPumpToggle.addEventListener('click', () => {
+  if(pump.auto) return; pump.on = !pump.on; updateUI();
+});
+
+/* Ripple feedback on toggles (visual) */
+$$('.toggle.ripple').forEach(t => {
+  t.addEventListener('click', (e)=>{
+    // ripple handled in CSS :active pseudo, but keep small JS for aria
+    t.animate([{opacity:1},{opacity:1}],{duration:1});
+  });
+});
+
+/* Nutrient manual toggle handlers */
+Object.keys(nutEls).forEach(k=>{
+  const el = nutEls[k];
+  el.toggle.addEventListener('click', ()=>{
+    if(nutrients[k].auto) return; // manual disabled when auto
+    if(!nutrients[k].on && !nutrients[k].dispensing){
+      // start dispensing
+      nutrients[k].on = true;
+      nutrients[k].dispensing = true;
+      nutrients[k].remaining = nutrients[k].qty;
+      startDispensing(k);
+    } else {
+      // stop
+      nutrients[k].on = false;
+      nutrients[k].dispensing = false;
+      nutrients[k].remaining = 0;
+      stopDispensing(k);
+      renderDispense(k);
+    }
+    updateUI();
+  });
+});
+
+/* Inputs -> state binding */
+elLightStart.addEventListener('change', (e)=> lights.start = e.target.value);
+elLightEnd.addEventListener('change', (e)=> lights.end = e.target.value);
+elPumpStart.addEventListener('change', (e)=> pump.start = e.target.value);
+elPumpEnd.addEventListener('change', (e)=> pump.end = e.target.value);
+elLightAuto.addEventListener('change', (e)=> { lights.auto = e.target.checked; updateUI(); });
+elPumpAuto.addEventListener('change', (e)=> { pump.auto = e.target.checked; updateUI(); });
+
+['A','B','C'].forEach(k=>{
+  nutEls[k].qty.addEventListener('input', (e)=> { nutrients[k].qty = Math.max(0, parseInt(e.target.value||0)); renderDispense(k); });
+  nutEls[k].time.addEventListener('change', (e)=> { nutrients[k].time = e.target.value; });
+  nutEls[k].auto.addEventListener('change', (e)=> { nutrients[k].auto = e.target.checked; updateUI(); });
+});
+
+/* Dispensing visual & loop */
+const dispenseTimers = { A:null, B:null, C:null };
+
+function renderDispense(k){
+  const wrap = nutEls[k].dispWrap;
+  wrap.innerHTML = '';
+  const n = nutrients[k];
+  if(n.dispensing){
+    const box = document.createElement('div');
+    box.className = 'dispense';
+    box.innerHTML = `
+      <div class="meta" style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">Dispensing ${k}</div>
+        <div style="font-weight:800">${n.remaining} ml</div>
+      </div>
+      <div class="progress-track" style="margin-top:10px">
+        <div id="bar-${k}" class="progress-bar" style="width:0%"></div>
+      </div>
+      <div style="text-align:center;margin-top:8px;color:var(--muted);font-size:13px">${n.qty - n.remaining} ml / ${n.qty} ml dispensed</div>
+    `;
+    wrap.appendChild(box);
+    updateProgress(k);
+  } else {
+    wrap.innerHTML = '';
+  }
+}
+
+function updateProgress(k){
+  const n = nutrients[k];
+  const bar = document.getElementById('bar-'+k);
+  if(!bar) return;
+  const pct = n.qty === 0 ? 0 : ((n.qty - n.remaining)/n.qty) * 100;
+  bar.style.width = pct + '%';
+}
+
+/* start/stop dispensing loops */
+function startDispensing(k){
+  if(dispenseTimers[k]) return;
+  renderDispense(k);
+  dispenseTimers[k] = setInterval(()=>{
+    const n = nutrients[k];
+    if(!n.dispensing){ clearInterval(dispenseTimers[k]); dispenseTimers[k] = null; return; }
+    if(n.remaining > 0){
+      n.remaining -= 1;
+      renderDispense(k);
+    } else {
+      // finished
+      n.on = false; n.dispensing = false; n.remaining = 0;
+      clearInterval(dispenseTimers[k]); dispenseTimers[k] = null;
+      renderDispense(k);
+      updateUI();
+    }
+  }, 300); // 1 ml per 300ms
+}
+
+function stopDispensing(k){
+  if(dispenseTimers[k]){ clearInterval(dispenseTimers[k]); dispenseTimers[k] = null; }
+}
+
+/* Auto-scheduler check every second (triggers on exact minute matches) */
+function pad(n){return n<10?'0'+n:''+n;}
+function schedulerTick(){
+  const now = new Date();
+  const hhmm = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  const day = now.getDay();
+
+  // lights
+  if(lights.auto && lights.days[day]){
+    if(hhmm === lights.start && !lights.on){ lights.on = true; }
+    if(hhmm === lights.end && lights.on){ lights.on = false; }
+  }
+  // pump
+  if(pump.auto && pump.days[day]){
+    if(hhmm === pump.start && !pump.on){ pump.on = true; }
+    if(hhmm === pump.end && pump.on){ pump.on = false; }
+  }
+  // nutrients
+  ['A','B','C'].forEach(k=>{
+    const n = nutrients[k];
+    if(n.auto && n.days[day] && hhmm === n.time && !n.dispensing){
+      n.on = true; n.dispensing = true; n.remaining = n.qty;
+      startDispensing(k);
+    }
+  });
+
+  updateUI();
+}
+
+/* live clock + start scheduler */
+function tick(){
+  const now = new Date();
+  elClock.textContent = now.toLocaleTimeString();
+  schedulerTick();
+}
+tick();
+setInterval(tick, 1000);
+
+/* simulate sensors */
+let simT = 24.5, simH = 62, simW = 78;
+function simulateSensors(){
+  simT = +(simT + (Math.random()-0.5)*0.6).toFixed(1);
+  simH = Math.max(30, Math.min(90, Math.round(simH + (Math.random()-0.5)*2)));
+  simW = Math.max(10, Math.min(99, Math.round(simW + (Math.random()-0.5)*2)));
+  elTemp.textContent = simT + ' °C';
+  elHum.textContent = simH + ' %';
+  elWater.textContent = simW + ' %';
+  elWaterBar.style.width = simW + '%';
+}
+simulateSensors();
+setInterval(simulateSensors, 3800);
+
+/* initialize UI & day buttons */
+updateUI();
+createDayBtns(elLightDays, lights.days);
+createDayBtns(elPumpDays, pump.days);
+createDayBtns(nutEls.A.days, nutrients.A.days);
+createDayBtns(nutEls.B.days, nutrients.B.days);
+createDayBtns(nutEls.C.days, nutrients.C.days);
+renderDispense('A'); renderDispense('B'); renderDispense('C');
+
+</script>
+</body>
+</html>
